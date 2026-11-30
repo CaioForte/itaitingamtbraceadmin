@@ -1290,11 +1290,14 @@ function exportarInscricoes_() {
 
 
   const obterCampo_ = (registro, grupo, chaves) => {
+    const atleta2 = registro.athlete2 || registro.atleta2 || registro.atleta_2;
     const objeto = grupo === 2
-      ? (registro.athlete2 || registro.atleta2 || registro.atleta_2 || {})
+      ? (atleta2 || {})
       : (registro.athlete1 || registro.atleta1 || registro.atleta_1 || registro);
     for (const chave of chaves) {
-      const valor = objeto?.[chave] ?? (grupo === 2 ? registro[chave] : undefined);
+      // Sem objeto aninhado, só aceita aliases explícitos do Atleta 2.
+      if (grupo === 2 && !atleta2 && !/^(a2|atleta2|nomeAtleta2|cpfAtleta2)/i.test(chave)) continue;
+      const valor = objeto?.[chave] ?? (grupo === 2 && !atleta2 ? registro[chave] : undefined);
       if (valor !== undefined && valor !== null && String(valor).trim() !== "") return valor;
     }
     return "";
