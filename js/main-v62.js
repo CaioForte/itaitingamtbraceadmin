@@ -1289,48 +1289,44 @@ function exportarInscricoes_() {
   }
 
 
-  const campos = {
-
-    numeroInscricao: {
-      titulo: "Número da inscrição"
-    },
-
-    nome: {
-      titulo: "Nome"
-    },
-
-    cpf: {
-      titulo: "CPF"
-    },
-
-    email: {
-      titulo: "E-mail"
-    },
-
-    telefone: {
-      titulo: "Telefone"
-    },
-
-    categoria: {
-      titulo: "Categoria"
-    },
-
-    valor: {
-      titulo: "Valor"
-    },
-
-    pagamento: {
-      titulo: "Pagamento"
-    },
-
-    statusInscricao: {
-      titulo: "Status da inscrição"
-    },
-
-    dataInscricao: {
-      titulo: "Data da inscrição"
+  const obterCampo_ = (registro, grupo, chaves) => {
+    const objeto = grupo === 2
+      ? (registro.athlete2 || registro.atleta2 || registro.atleta_2 || {})
+      : (registro.athlete1 || registro.atleta1 || registro.atleta_1 || registro);
+    for (const chave of chaves) {
+      const valor = objeto?.[chave] ?? (grupo === 2 ? registro[chave] : undefined);
+      if (valor !== undefined && valor !== null && String(valor).trim() !== "") return valor;
     }
+    return "";
+  };
 
+  const campos = {
+    numeroInscricao: { titulo: "Número da inscrição", obter: r => r.numeroInscricao ?? r.numero ?? r.id ?? "" },
+    numeroPlaca: { titulo: "Número da placa", obter: r => r.numeroPlaca ?? r.numero_placa ?? r.placa ?? r.plateNumber ?? "" },
+    nome: { titulo: "Atleta 1 - Nome", obter: r => obterCampo_(r, 1, ["nome", "atleta", "name"]) },
+    cpf: { titulo: "Atleta 1 - CPF", obter: r => obterCampo_(r, 1, ["cpf"]) },
+    nascimento: { titulo: "Atleta 1 - Data de nascimento", obter: r => obterCampo_(r, 1, ["nascimento", "dataNascimento", "birthDate", "birth_date"]) },
+    sexo: { titulo: "Atleta 1 - Sexo", obter: r => obterCampo_(r, 1, ["sexo", "sex"]) },
+    email: { titulo: "Atleta 1 - E-mail", obter: r => obterCampo_(r, 1, ["email"]) },
+    telefone: { titulo: "Atleta 1 - Telefone", obter: r => obterCampo_(r, 1, ["telefone", "whatsapp", "phone"]) },
+    cidade: { titulo: "Atleta 1 - Cidade", obter: r => obterCampo_(r, 1, ["cidade", "city"]) },
+    estado: { titulo: "Atleta 1 - Estado", obter: r => obterCampo_(r, 1, ["estado", "uf", "state"]) },
+    pcd: { titulo: "Atleta 1 - PCD", obter: r => obterCampo_(r, 1, ["pcd"]) },
+    equipe: { titulo: "Atleta 1 - Equipe", obter: r => obterCampo_(r, 1, ["equipe", "team"]) },
+    a2Nome: { titulo: "Atleta 2 - Nome", obter: r => obterCampo_(r, 2, ["nome", "atleta", "name", "a2Nome", "nomeAtleta2", "nome_atleta_2"]) },
+    a2Cpf: { titulo: "Atleta 2 - CPF", obter: r => obterCampo_(r, 2, ["cpf", "a2Cpf", "cpfAtleta2", "cpf_atleta_2"]) },
+    a2Nascimento: { titulo: "Atleta 2 - Data de nascimento", obter: r => obterCampo_(r, 2, ["nascimento", "dataNascimento", "birthDate", "birth_date", "a2Nascimento"]) },
+    a2Sexo: { titulo: "Atleta 2 - Sexo", obter: r => obterCampo_(r, 2, ["sexo", "sex", "a2Sexo"]) },
+    a2Email: { titulo: "Atleta 2 - E-mail", obter: r => obterCampo_(r, 2, ["email", "a2Email"]) },
+    a2Telefone: { titulo: "Atleta 2 - Telefone", obter: r => obterCampo_(r, 2, ["telefone", "whatsapp", "phone", "a2Telefone"]) },
+    a2Cidade: { titulo: "Atleta 2 - Cidade", obter: r => obterCampo_(r, 2, ["cidade", "city", "a2Cidade"]) },
+    a2Estado: { titulo: "Atleta 2 - Estado", obter: r => obterCampo_(r, 2, ["estado", "uf", "state", "a2Estado"]) },
+    a2Pcd: { titulo: "Atleta 2 - PCD", obter: r => obterCampo_(r, 2, ["pcd", "a2Pcd"]) },
+    a2Equipe: { titulo: "Atleta 2 - Equipe", obter: r => obterCampo_(r, 2, ["equipe", "team", "a2Equipe"]) },
+    categoria: { titulo: "Categoria", obter: r => r.categoria ?? r.categoryName ?? r.category ?? "" },
+    pagamento: { titulo: "Pagamento", obter: r => r.pagamento ?? r.paymentStatus ?? "" },
+    statusInscricao: { titulo: "Status da inscrição", obter: r => r.statusInscricao ?? r.status ?? "" },
+    dataInscricao: { titulo: "Data da inscrição", obter: r => r.dataInscricao ?? r.createdAt ?? r.created_at ?? "" }
   };
 
 
@@ -1353,21 +1349,8 @@ function exportarInscricoes_() {
 
       chaves.map(chave => {
 
-        let valor =
-          registro[chave] ?? "";
-
-
-        if (chave === "valor") {
-
-          valor =
-            Number(valor || 0)
-              .toFixed(2)
-              .replace(".", ",");
-
-        }
-
-
-        return valor;
+        const configuracao = campos[chave];
+        return configuracao ? configuracao.obter(registro) : "";
 
       })
 
