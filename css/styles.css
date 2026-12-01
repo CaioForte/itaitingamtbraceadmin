@@ -3391,3 +3391,47 @@ h1{
     flex:1 1 0;
   }
 }
+
+
+/* =====================================================
+   CONTADOR DE INSCRIÇÕES
+   ===================================================== */
+.registration-count-bar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+  margin:0 0 14px;
+  padding:14px 18px;
+  border:1px solid #dfe6e2;
+  border-radius:12px;
+  background:#fff;
+}
+.registration-count-bar > div{
+  display:flex;
+  align-items:baseline;
+  gap:9px;
+}
+.registration-count-bar strong{
+  color:#348c2f;
+  font-size:25px;
+  font-weight:900;
+  line-height:1;
+}
+.registration-count-bar span{
+  color:#344139;
+  font-size:12px;
+  font-weight:800;
+}
+.registration-count-bar small{
+  color:#7c8781;
+  font-size:11px;
+}
+.registration-count-bar small b{
+  color:#26322c;
+  font-weight:900;
+}
+@media(max-width:600px){
+  .registration-count-bar{align-items:flex-start;flex-direction:column}
+}
