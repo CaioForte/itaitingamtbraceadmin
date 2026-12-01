@@ -1060,6 +1060,16 @@ function render() {
       );
     });
 
+  const totalElement = document.getElementById("registrationTotalCount");
+  const visibleElement = document.getElementById("registrationVisibleCount");
+
+  if (totalElement) {
+    totalElement.textContent = inscricoes.length;
+  }
+
+  if (visibleElement) {
+    visibleElement.textContent = rows.length;
+  }
 
   body.innerHTML =
     rows.map(x => `
