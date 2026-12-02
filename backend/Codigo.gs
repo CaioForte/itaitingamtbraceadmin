@@ -2602,10 +2602,6 @@ function doGet(e) {
 
 
     switch (action) {
-      case 'uploadRouteGpxWorker': return resposta_(true, uploadRouteGpxWorker_(body));
-      case 'getRouteGpxWorker': return resposta_(true, getRouteGpxWorker_(body));
-      case 'deleteRouteGpxWorker': return resposta_(true, deleteRouteGpxWorker_(body));
-
       case 'publicStatusPagamento':
   return resposta_(
     true,
@@ -2981,6 +2977,10 @@ function doPost(e) {
 
 
     switch (action) {
+
+      case 'uploadRouteGpxWorker': return resposta_(true, uploadRouteGpxWorker_(body));
+      case 'getRouteGpxWorker': return resposta_(true, getRouteGpxWorker_(body));
+      case 'deleteRouteGpxWorker': return resposta_(true, deleteRouteGpxWorker_(body));
 
       case 'login':
 
