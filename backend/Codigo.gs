@@ -8762,10 +8762,11 @@ function uploadAnexoInscricaoWorker_(body) {
   if (!bytes.length || bytes.length > 5 * 1024 * 1024) throw new Error('O arquivo deve ter no máximo 5 MB.');
 
   const pasta = obterPastaInscricaoWorker_(numero, true);
-  const cpf = String(body.cpf || '').replace(/\\D/g, '');
+  const cpf = String(body.cpf || '').replace(/\D/g, '');
+  if (!cpf) throw new Error('CPF da inscrição não informado.');
   const atleta = sanitizarNomeArquivo_(body.nomeAtleta || 'Atleta');
   const tipo = String(body.tipoDocumento || body.tipo || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-  const nomeLimpo = nomeOriginal.replace(/[\\\\/:*?"<>|\\r\\n]/g, '_');
+  const nomeLimpo = nomeOriginal.replace(/[\\/:*?"<>|\r\n]/g, '_');
   const partes = [cpf, atleta, tipo, nomeLimpo].filter(Boolean);
   const nomeFinal = partes.join(' - ').slice(0, 240);
   const file = pasta.createFile(Utilities.newBlob(bytes, mimeType, nomeFinal));
@@ -8783,41 +8784,36 @@ function uploadAnexoInscricaoWorker_(body) {
 function listRegistrationFilesWorker_(body) {
   validarSegredoWorker_(body);
   const numero = String(body.numero || body.registrationNumber || '').trim();
-  if (!numero) throw new Error('Número da inscrição não informado.');
+  const cpf = String(body.cpf || '').replace(/\D/g, '');
+  if (!numero || !cpf) throw new Error('Inscrição ou CPF não informado.');
   const pasta = obterPastaInscricaoWorker_(numero, false);
   const files = pasta.getFiles();
   const arquivos = [];
   while (files.hasNext()) {
     const file = files.next();
+    // O número identifica a pasta legada; o CPF impede misturar eventos com numeração coincidente.
+    if (!file.getName().startsWith(cpf + ' -')) continue;
     try { file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.VIEW); } catch (_) {}
-    arquivos.push({
-      fileId: file.getId(),
-      nome: file.getName(),
-      mimeType: file.getMimeType(),
-      tamanho: file.getSize(),
-      criadoEm: file.getDateCreated()
-    });
+    arquivos.push({ fileId:file.getId(), nome:file.getName(), mimeType:file.getMimeType(), tamanho:file.getSize(), criadoEm:file.getDateCreated() });
   }
   return { arquivos: arquivos };
 }
 
+
 function getRegistrationFileWorker_(body) {
   validarSegredoWorker_(body);
   const numero = String(body.numero || body.registrationNumber || '').trim();
+  const cpf = String(body.cpf || '').replace(/\D/g, '');
   const fileId = String(body.fileId || '').trim();
-  if (!numero || !fileId) throw new Error('Inscrição ou arquivo não informado.');
+  if (!numero || !cpf || !fileId) throw new Error('Inscrição, CPF ou arquivo não informado.');
   const pasta = obterPastaInscricaoWorker_(numero, false);
   const files = pasta.getFiles();
   while (files.hasNext()) {
     const file = files.next();
-    if (file.getId() === fileId) {
+    if (file.getId() === fileId && file.getName().startsWith(cpf + ' -')) {
       try { file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.VIEW); } catch (_) {}
-      return {
-        nome: file.getName(),
-        mimeType: file.getMimeType(),
-        base64: Utilities.base64Encode(file.getBlob().getBytes())
-      };
+      return { nome:file.getName(), mimeType:file.getMimeType(), base64:Utilities.base64Encode(file.getBlob().getBytes()) };
     }
   }
-  throw new Error('O arquivo não pertence à pasta desta inscrição.');
+  throw new Error('O arquivo não pertence à inscrição informada.');
 }
