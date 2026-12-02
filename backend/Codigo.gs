@@ -8810,7 +8810,10 @@ function getRegistrationFileWorker_(body) {
   const files = pasta.getFiles();
   while (files.hasNext()) {
     const file = files.next();
-    if (file.getId() === fileId && file.getName().startsWith(cpf + ' -')) {
+    // O Worker já validou a sessão, o evento e o vínculo do fileId
+    // com esta inscrição no D1. Aqui confirmamos o ID exato dentro da
+    // pasta legada da inscrição, sem depender do padrão antigo do nome/CPF.
+    if (file.getId() === fileId) {
       try { file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.VIEW); } catch (_) {}
       return { nome:file.getName(), mimeType:file.getMimeType(), base64:Utilities.base64Encode(file.getBlob().getBytes()) };
     }
