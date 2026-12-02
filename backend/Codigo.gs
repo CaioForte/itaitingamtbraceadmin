@@ -2602,6 +2602,9 @@ function doGet(e) {
 
 
     switch (action) {
+      case 'uploadRouteGpxWorker': return resposta_(true, uploadRouteGpxWorker_(body));
+      case 'getRouteGpxWorker': return resposta_(true, getRouteGpxWorker_(body));
+      case 'deleteRouteGpxWorker': return resposta_(true, deleteRouteGpxWorker_(body));
 
       case 'publicStatusPagamento':
   return resposta_(
@@ -8660,4 +8663,74 @@ function salvarConfiguracaoSiteArquivo_(token, dados) {
     evento: evento,
     repositorio: repo
   };
+}
+
+
+/* INTEGRAÇÃO SEGURA DE ARQUIVOS GPX DE PERCURSOS */
+function validarSegredoWorker_(body) {
+  const esperado=PropertiesService.getScriptProperties().getProperty('GAS_UPLOAD_SECRET');
+  const recebido=String(body&&body.internalSecret||'');
+  if(!esperado||!recebido||esperado!==recebido) throw new Error('Integração não autorizada.');
+}
+function obterPastaPercursoGpx_(eventId,routeId,criar) {
+  const root=DriveApp.getFolderById(DRIVE_ROOT_FOLDER_ID);
+  const pastas=root.getFoldersByName('PERCURSOS');
+  const base=pastas.hasNext()?pastas.next():(criar?root.createFolder('PERCURSOS'):null);
+  if(!base) throw new Error('Pasta de percursos não encontrada.');
+  const evento=String(eventId||'').replace(/[^A-Za-z0-9_-]/g,'');
+  const percurso=String(routeId||'').replace(/[^A-Za-z0-9_-]/g,'');
+  if(!evento||!percurso) throw new Error('Evento ou percurso inválido.');
+  const eventos=base.getFoldersByName(evento);
+  const pastaEvento=eventos.hasNext()?eventos.next():(criar?base.createFolder(evento):null);
+  if(!pastaEvento) throw new Error('Pasta do evento não encontrada.');
+  const percursos=pastaEvento.getFoldersByName(percurso);
+  const pasta=percursos.hasNext()?percursos.next():(criar?pastaEvento.createFolder(percurso):null);
+  if(!pasta) throw new Error('Pasta do percurso não encontrada.');
+  return pasta;
+}
+function uploadRouteGpxWorker_(body) {
+  validarSegredoWorker_(body);
+  const eventId=String(body.eventId||'').trim().toUpperCase(),routeId=String(body.routeId||'').trim();
+  const fileName=String(body.fileName||'percurso.gpx').trim(),base64=String(body.fileBase64||'').trim();
+  if(!/\.gpx$/i.test(fileName)||fileName.length>180) throw new Error('Nome de arquivo GPX inválido.');
+  if(!base64||base64.length>7*1024*1024) throw new Error('Arquivo vazio ou maior que 5 MB.');
+  const bytes=Utilities.base64Decode(base64);
+  if(!bytes.length||bytes.length>5*1024*1024) throw new Error('O arquivo GPX deve ter no máximo 5 MB.');
+  const xml=Utilities.newBlob(bytes).getDataAsString('UTF-8');
+  if(/<!DOCTYPE|<!ENTITY/i.test(xml)) throw new Error('O arquivo GPX contém declarações XML não permitidas.');
+  const documento=XmlService.parse(xml);
+  if(documento.getRootElement().getName().toLowerCase()!=='gpx') throw new Error('O XML enviado não possui um elemento raiz GPX.');
+  const pasta=obterPastaPercursoGpx_(eventId,routeId,true);
+  const nomeSeguro=fileName.replace(/[\\/:*?"<>|\r\n]/g,'_');
+  const file=pasta.createFile(Utilities.newBlob(bytes,'application/gpx+xml',nomeSeguro));
+  return {fileId:file.getId(),nome:file.getName(),mimeType:'application/gpx+xml',tamanho:bytes.length};
+}
+function getRouteGpxWorker_(body) {
+  validarSegredoWorker_(body);
+  const fileId=String(body.fileId||'').trim(),pasta=obterPastaPercursoGpx_(body.eventId,body.routeId,false);
+  if(!fileId) throw new Error('Arquivo não informado.');
+  const files=pasta.getFiles();
+  while(files.hasNext()){
+    const file=files.next();
+    if(file.getId()===fileId) return {nome:file.getName(),mimeType:'application/gpx+xml',base64:Utilities.base64Encode(file.getBlob().getBytes())};
+  }
+  throw new Error('Arquivo GPX não pertence a este percurso.');
+}
+function deleteRouteGpxWorker_(body) {
+  validarSegredoWorker_(body);
+  const fileId=String(body.fileId||'').trim();
+  if(!fileId) return {removido:false};
+  const pasta=obterPastaPercursoGpx_(body.eventId,body.routeId,false),files=pasta.getFiles();
+  while(files.hasNext()){
+    const file=files.next();
+    if(file.getId()===fileId){file.setTrashed(true);return {removido:true};}
+  }
+  return {removido:false};
+}
+/* Execute uma vez e cole o mesmo GAS_UPLOAD_SECRET configurado no Worker. */
+function configurarSegredoIntegracaoWorker_() {
+  const segredo=Browser.inputBox('Integração Cloudflare Worker','Cole o valor atual de GAS_UPLOAD_SECRET configurado no Worker:',Browser.Buttons.OK_CANCEL);
+  if(segredo==='cancel'||!String(segredo||'').trim()) return;
+  PropertiesService.getScriptProperties().setProperty('GAS_UPLOAD_SECRET',String(segredo).trim());
+  Logger.log('Segredo de integração salvo nas propriedades do projeto.');
 }
